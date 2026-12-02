@@ -32,78 +32,85 @@ The framework supports automated evaluation using multiple LLM-based judges and 
     - Python 3.10+ is required.
     - Nvidia GPU is needed for fine-tuning or running generators locally, but not required. The evaluation framework can run with all API-based models as generators and judges, without needing to run any model locally.
 
-2. Specifiy your desired generators, judges and evaluation criterias.
+2. Score your inputs. This is the whole pipeline (generate notes, judge them on every criterion, collect score sheets):
 
 ```python
-from src.evaluator import EVALUATORS
+from src import evaluate
 
-generators = {
-    "Qwen-2.5": "qwen-2.5",
-    "DS-R1": "ds-r1",
-    ...
-}
+sheets = evaluate(msgs)                       # msgs: a str, a dict, or a list of them
+sheets = evaluate(msgs, notes=notes)          # already have notes? judge them, skip generation
+sheets = evaluate(msgs,
+                  generators={"Qwen-3": "qwen/qwen3-235b-a22b-thinking-2507"},   # any OpenAI-compatible model path
+                  judges={"GPT": "openai/...", "my-judge": my_callable},         # or a callable: prompt -> str
+                  criteria=EVALUATORS)        # {name: prompt template}; add your own dimensions
 
-judges = {
-    "GPT-4o": "gpt-4o",
-    "Claude-3.5": "claude-3.5",
-    ...
-}
+sheets[0]                 # one score sheet: judge x generator x criterion
+sheets.to_df()            # long table: id, judge, generator, criterion, score, rationale
+sheets.to_jsonl("score_sheets.jsonl")
 ```
 
-3. Prepare your input data ready.
+   - An input is a conversation string (default guidelines from `src/config.py` are applied), `{"system": ..., "user": ...}`, or `{"conversation": [{"role", "content"}, ...]}` (see `data/input.jsonl`).
+   - Defaults for generators/judges live in `src/config.py`; the three criteria (grounding, completeness, formatting) live in `src/evaluator.py`.
+   - Calls run concurrently and are cached in `.cache/medjudge/`, so reruns and crashes are cheap. Unparseable judge replies are kept as `score=None`.
+   - See the [documentation](documentation/instructions.ipynb) for the workflow step by step.
 
-    - The input should include:
-        - a strict system prompt restricting the output guidelines
-        - a user prompt containing the actual medical conversations to be summarized
-    - Then, choose your preferred generator models to generate the responses given the input. The output should be the generated medical summarizing notes.
-    - Then call the judge models to evaluate the qualities of the generated notes based on the evaluation criteria.
-    - Summarize the judge scores into a 4D array with dimensions [num_judges, num_inputs, num_generators, num_evaluation_criteria].
-    - Refer to [documentation](documentation/instructions.ipynb) for an example workflow.
-
-For more detailed documentations of how the evaluation framework works, please refer to the [documentation](documentation/instructions.ipynb).
-
-(Note: actual example data will be provided soon, stay tuned!)
-
-4. Finally, use the `JudgeGeneratorScorer` to analyze the scores and determine the best judge and generator. `scores` is the 4d array from last step.
+3. Analyze the scores. Under the hood the sheets form a 4D array with axes `(inputs, judges, generators, criteria)` (`sheets.to_array()`), which `JudgeGeneratorScorer` ranks:
 
 ```python
-from scorer import JudgeGeneratorScorer
+result = sheets.select(eval_weights=[2.0, 1.0, 1.0])   # hallucination weighted twice
 
-scorer = JudgeGeneratorScorer(
-    scores,                             # your 4D array
-    judge_names  = judges.keys(), # e.g., ["GPT-4o", ...]
-    gen_names    = generators.keys(), # e.g., ["Qwen-2.5", ...]
-    eval_names   = EVALUATORS.keys(), # e.g., ["Hallucination", "Adherence", "Coherence"]
-    eval_weights = [2.0, 1.0, 1.0],    # optional: prioritize eval dims. In a mdedical context, hallucination is believed to be the most important, so weigthed twice here
-)
-
-result = scorer.select()               # runs everything
-
-# The answers you care about:
 result.best_judge                      # 'Claude-3.5'
 result.best_generator                  # 'Qwen-2.5'       (highest mean)
 result.best_generator_balanced         # 'DS-R1'          (strongest weakest link)
-result.best_generator_per_evaluator    # {'Hallucination': 'Qwen-2.5', ...}
-
-# Full tables if you want to dig in:
+result.best_generator_per_evaluator    # {'strict_grounding': 'Qwen-2.5', ...}
 result.judge_ranking                   # pd.DataFrame with all 4 signals
 result.generator_ranking               # pd.DataFrame with per-eval scores
 result.judge_weights                   # {'Claude-3.5': 0.502, 'Gemini-Flash': 0.0, ...}
-
 result.summary()                       # compact human-readable printout
 ```
 
-5. After determining the best generator and judge, you can use their outputs to train a smaller instruction-following model with RLHF.
+   Run the tests with `python -m pytest tests`.
+
+## Alignment with the best generator/judge
+
+After determining the best generator and judge, you can use their outputs to train a smaller instruction-following model with RLHF.
 
 I fine-tuned a Qwen3-4B-Instruct model with LoRA on the generated data with the best generator and judge. The training results and analysis will be released soon.
 
+`src/train.py` is a general prompt/completion LoRA SFT script. Give it jsonl records with `prompt` and `completion` chat messages (the format `judge_data` writes), for example:
+
 ```bash
-python src/train.py 
-    --train_data your_training_data.jsonl 
-    --output_dir ./fine_tuned_model 
-    --model_id Qwen/Qwen3-4B-Instruct-2507 
-    --val_split 0.1
+python -m src.train --train_data your_train.jsonl --val_data your_val.jsonl --output_dir ./fine_tuned_model --model_id Qwen/Qwen3-4B-Instruct-2507
 ```
+
+## Training a Qwen judge (distilling the multi-judge panel)
+
+The panel of big API judges is accurate but slow and costly. This part trains a small Qwen model to reproduce its verdicts, so it can score notes alone. Labels come from two sources: **consensus** (cells where the judges unanimously agree) and **corruption** (notes broken in one known way, so the failing criterion is known by construction). Contested cells are held out for evaluation and never used for training. Splits are by conversation, and the official test sets of the source corpora only land in the test file.
+
+```bash
+# 1. data: ACI-Bench + MTS-Dialog (check their licenses), then build labelled records
+python -m src.judge_data download --data_dir data/raw
+python -m src.judge_data build --data_dir data/raw --out_dir data/judge_sft --limit 40 --dry_run   # prints the API-call budget
+python -m src.judge_data build --data_dir data/raw --out_dir data/judge_sft --limit 300 --balance
+#    -> train/val/test/hard.jsonl (+ score_sheets.jsonl, reusable); add --gold_labels human.jsonl for test_gold.jsonl
+
+# 2. train (CUDA GPU; QLoRA by default). --check_only validates data + token lengths without a GPU
+python -m src.train --train_data data/judge_sft/train.jsonl --val_data data/judge_sft/val.jsonl --output_dir ./qwen-judge
+
+# 3. evaluate the student, and the big judges as a baseline, on the same held-out records
+python -m src.judge_eval --test data/judge_sft/test.jsonl data/judge_sft/hard.jsonl --base_model Qwen/Qwen3-4B-Instruct-2507 --adapter ./qwen-judge --out results/qwen_ft
+python -m src.judge_eval --test data/judge_sft/test.jsonl data/judge_sft/hard.jsonl --baseline_model gpt --out results/gpt
+```
+
+Then use it like any other judge:
+
+```python
+from src import evaluate
+from src.judge_eval import HFJudge                    # or OpenAICompatJudge for a vLLM/Ollama server
+sheets = evaluate(msgs, judges={"qwen-ft": HFJudge("Qwen/Qwen3-4B-Instruct-2507", adapter="./qwen-judge")})
+```
+
+Caveats: gold notes in ACI-Bench are not guaranteed to be grounded in the dialogue, so they are never used as positive examples, only corrupted. Corruption-based failures are easier than real generator errors, so report metrics on `hard.jsonl` and `test_gold.jsonl` as well, not just the synthetic test. Training is untested on a GPU so far.
 
 This framework can also extend to a broader range of medical AI evaluation scenarios, such as medical question answering, diagnosis prediction, and treatment recommendation. By systematically evaluating the reliability and safety of medical AI systems, we can identify their limitations and guide future improvements to ensure they provide trustworthy support in clinical practice.
 

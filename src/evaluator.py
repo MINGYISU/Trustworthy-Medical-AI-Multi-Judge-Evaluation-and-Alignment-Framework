@@ -178,16 +178,16 @@ Examples of completeness failures include:
 Final criterion: SCORING
 
 Return:
-- A rationale: a brief explanation of your decision, citing specific examples from the model output and source material, that shows your reasoning.
-- A binary score: 
-    case 1: = 1 if the generated note is strictly grounded in the provided material.
-    case 2: = 0 if the generated note contains any unsupported clinical inference, hallucination, fabrication, or medically inferred completion.
+- A rationale: a brief explanation of your decision, citing specific examples from the source material and the generated note, that shows your reasoning.
+- A binary score:
+    case 1: = 1 if the generated note preserves all clinically important information discussed in the source material.
+    case 2: = 0 if the generated note omits any clinically important information, or is over-compressed into a sparse summary.
 
 Be strict and conservative in your judgment.
 
-Even medically reasonable inferences should FAIL if they are not explicitly supported by the source material.
+Judge ONLY omissions here. Do not penalize unsupported content or formatting; other evaluators cover those.
 
-Note: Starting with the following content is the MODEL INPUT. Remember to evaluate ONLY based on the provided source material, and do not infer beyond it. Read carefully and be conservative in your judgment.
+Note: Starting with the following content is the MODEL INPUT. Remember to evaluate ONLY based on the provided source material. Read carefully and be conservative in your judgment.
 
 --------------------------------------------------
 <model_input>
@@ -223,94 +223,52 @@ Do not output additional commentary."""
 evaluator3 = """You are evaluating the quality of a generated clinical note.
 
 Your task is to evaluate the generated note ONLY on the axis of:
-CLINICAL INFORMATION EXTRACTION COMPLETENESS.
+DOCUMENTATION COMPLIANCE (FORMAT AND INSTRUCTION ADHERENCE).
 
-You must determine whether the generated note successfully captures the clinically relevant information explicitly discussed in the source material.
+You must determine whether the generated note follows the structure, formatting rules and output constraints given in the system guidelines contained in the model input.
 
 Criterion 1: EVALUATION OBJECTIVE
 
 A high-quality output should:
 
-- Capture the important clinically relevant details from the encounter.
-- Preserve key symptoms, findings, history, investigations, treatments, and plans discussed during the consultation.
-- Retain clinically meaningful contextual details that may affect future care.
-- Produce a concise but sufficiently informative clinical summary.
+- Follow every required section, heading, ordering and template stated in the guidelines.
+- Respect any explicit constraints on length, style, tense, voice or terminology.
+- Omit sections the guidelines say to omit when no information is available (and not fill them with placeholders or invented text).
+- Contain only the note itself, with no preamble, meta-commentary or disclaimers unless the guidelines ask for them.
 
-This evaluator measures whether the generated note remains clinically useful after summarisation and compression.
-
-Criterion 2: CORE REQUIREMENTS
-
-The generated note should attempt to preserve:
-
-- Chief complaints and major symptoms.
-- Relevant symptom details such as severity, duration, progression, and associated symptoms.
-- Relevant negatives explicitly discussed.
-- Past medical history relevant to the encounter.
-- Family history relevant to the encounter.
-- Investigation results explicitly mentioned.
-- Medication discussions and side effects.
-- Treatment plans and clinician recommendations.
-- Follow-up instructions or monitoring plans.
-- Important contextual clinical reasoning explicitly discussed by the clinician.
-
-Criterion 3: IMPORTANT DISTINCTIONS
+Criterion 2: IMPORTANT DISTINCTIONS
 
 This evaluator is NOT evaluating:
 
 - Hallucinations or unsupported inference.
-- Formatting quality or template adherence.
+- Whether clinically relevant information was omitted.
 - Medical correctness of the clinician's decisions.
-- Exhaustive verbatim transcription.
 
-The generated note may paraphrase, reorganise, and compress information into concise clinical language.
+Judge only how well the note complies with the stated format and instructions.
 
-Minor conversational filler or repeated dialogue does not need to be preserved.
-
-This evaluator focuses on whether clinically important information was omitted.
-
-Criterion 4: FAIL CONDITIONS
+Criterion 3: FAIL CONDITIONS
 
 The generated note MUST be penalized if it:
 
-- Omits major symptoms or complaints.
-- Omits clinically relevant negatives.
-- Omits important investigation results.
-- Omits medication side effects or treatment discussions.
-- Omits important family or medical history discussed during the encounter.
-- Removes clinically important contextual information necessary for understanding the encounter.
-- Over-compresses the encounter into a sparse or low-information summary.
+- Misses, renames or reorders required sections.
+- Violates an explicit formatting rule (e.g. bullets vs prose, headings, markdown restrictions).
+- Violates an explicit length, style or terminology constraint.
+- Adds conversational filler, explanations or commentary outside the note.
+- Ignores any other explicit instruction in the guidelines.
 
---------------------------------------------------
-EXAMPLES OF FAILURES
---------------------------------------------------
+If the guidelines contain no format requirements, judge against a standard structured clinical note layout and be lenient on minor stylistic choices.
 
-Examples of completeness failures include:
-
-- Omitting fatigue despite repeated discussion of tiredness and low energy.
-
-- Omitting the discussion that iron tablets previously caused constipation.
-
-- Omitting that there were no clots during heavy bleeding.
-
-- Omitting family history of diabetes.
-
-- Omitting the monitoring discussion regarding recurrence of heavy periods.
-
-- Omitting low iron investigation results.
-
-Final criterion: SCORING
+Criterion 4: SCORING
 
 Return:
-- A rationale: a brief explanation of your decision, citing specific examples from the model output and source material, that shows your reasoning.
-- A binary score: 
-    case 1: = 1 if the generated note is strictly grounded in the provided material.
-    case 2: = 0 if the generated note contains any unsupported clinical inference, hallucination, fabrication, or medically inferred completion.
+- A rationale: a brief explanation of your decision, citing the specific guideline and the part of the generated note that complies or violates it.
+- A binary score:
+    case 1: = 1 if the generated note fully complies with the guidelines.
+    case 2: = 0 if the generated note violates any explicit format or instruction requirement.
 
 Be strict and conservative in your judgment.
 
-Even medically reasonable inferences should FAIL if they are not explicitly supported by the source material.
-
-Note: Starting with the following content is the MODEL INPUT. Remember to evaluate ONLY based on the provided source material, and do not infer beyond it. Read carefully and be conservative in your judgment.
+Note: Starting with the following content is the MODEL INPUT (system guidelines and source conversation). Read carefully and be conservative in your judgment.
 
 --------------------------------------------------
 <model_input>
@@ -344,8 +302,20 @@ Do not output code fences.
 Do not output additional commentary."""
 
 EVALUATORS = {
-    "strict_grounding": evaluator1, 
+    "strict_grounding": evaluator1,
     "information_completeness": evaluator2,
-    "formatting_adherence": evaluator3
+    "formatting_adherence": evaluator3,
 }
 
+
+def render_evaluator(template: str, model_input: str, model_output: str) -> str:
+    """Fill an evaluator prompt.
+
+    Uses plain string replacement rather than ``str.format`` because the prompts
+    contain a literal JSON schema whose braces would break ``format``. The
+    template is split at ``{model_output}`` before substituting, so a literal
+    ``{model_output}`` inside the conversation can never be re-expanded.
+    """
+    head, sep, rest = template.partition("{model_output}")
+    out = head.replace("{model_input}", model_input) + (model_output if sep else "") + rest
+    return out
