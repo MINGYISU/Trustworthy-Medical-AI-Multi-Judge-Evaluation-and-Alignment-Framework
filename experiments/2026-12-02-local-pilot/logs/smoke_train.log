@@ -1,0 +1,21 @@
+[transformers] `torch_dtype` is deprecated! Use `dtype` instead!
+[train] 8 examples; tokens p50=1490 p95=2020 max=2020; dropped 0 longer than 4096
+[val] 57 examples; tokens p50=1706 p95=3755 max=3777; dropped 0 longer than 4096
+Using GPU: NVIDIA RTX A6000  VRAM: 50.9 GB
+~/miniconda3/envs/finetune/lib/python3.12/site-packages/transformers/training_args.py:1541: FutureWarning: `gradient_checkpointing` is deprecated and will be removed in v6. Use `activation_checkpointing` instead.
+  warnings.warn(f"`{old}` is deprecated and will be removed in v6. Use `{new}` instead.", FutureWarning)
+~/miniconda3/envs/finetune/lib/python3.12/site-packages/transformers/training_args.py:1541: FutureWarning: `gradient_checkpointing_kwargs` is deprecated and will be removed in v6. Use `activation_checkpointing_kwargs` instead.
+  warnings.warn(f"`{old}` is deprecated and will be removed in v6. Use `{new}` instead.", FutureWarning)
+~/miniconda3/envs/finetune/lib/python3.12/site-packages/transformers/modeling_utils.py:3303: FutureWarning: `is_gradient_checkpointing` is deprecated and will be removed in v6. Use `is_activation_checkpointing` instead.
+  warnings.warn(
+Trainable params: 33,030,144 (1.48% of 2,238,840,320)
+ 25%|██▌       | 1/4 [00:06<00:20,  6.72s/it]
+ 50%|█████     | 2/4 [00:11<00:11,  5.72s/it]
+ 75%|███████▌  | 3/4 [00:16<00:05,  5.32s/it]
+100%|██████████| 4/4 [00:22<00:00,  5.41s/it]
+100%|██████████| 4/4 [00:57<00:00,  5.41s/it]
+100%|██████████| 4/4 [00:59<00:00,  5.41s/it]
+100%|██████████| 4/4 [01:00<00:00, 15.11s/it]
+{'eval_loss': '2.308', 'eval_runtime': '35.5', 'eval_samples_per_second': '1.605', 'eval_steps_per_second': '1.605', 'eval_entropy': '0.413', 'eval_mean_token_accuracy': '0.6612', 'eval_num_tokens': '1.057e+04', 'epoch': '1'}
+{'train_runtime': '59.6', 'train_samples_per_second': '0.134', 'train_steps_per_second': '0.067', 'train_loss': '2.263', 'epoch': '1'}
+Done. Adapter saved to /tmp/smoke-judge

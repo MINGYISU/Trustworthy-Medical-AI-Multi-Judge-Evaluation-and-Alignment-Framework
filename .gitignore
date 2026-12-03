@@ -223,3 +223,8 @@ data/raw/
 data/judge_sft/
 results/
 qwen-judge*/
+
+# staged HF uploads (large files go to Hugging Face, not git)
+hf_staging/
+# keep curated experiment logs
+!experiments/**/*.log

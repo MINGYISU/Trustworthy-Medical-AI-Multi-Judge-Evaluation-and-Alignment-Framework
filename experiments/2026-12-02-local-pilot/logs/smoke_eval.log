@@ -1,0 +1,19 @@
+[transformers] `torch_dtype` is deprecated! Use `dtype` instead!
+~/miniconda3/envs/finetune/lib/python3.12/site-packages/transformers/modeling_utils.py:3303: FutureWarning: `is_gradient_checkpointing` is deprecated and will be removed in v6. Use `is_activation_checkpointing` instead.
+  warnings.warn(
+== test: n=57  valid_rate=1.000  acc=0.825  f1_fail=0.898  f1_macro=0.636  mcc=0.434  kappa=0.317  pass_rate_pred=0.228  pass_rate_true=0.053
+   formatting_adherence       n=19  valid_rate=1.000  acc=0.895  f1_fail=0.944  f1_macro=0.472  mcc=0.000  kappa=0.000  pass_rate_pred=0.105  pass_rate_true=0.000
+   information_completeness   n=13  valid_rate=1.000  acc=0.462  f1_fail=0.632  f1_macro=0.316  mcc=0.000  kappa=0.000  pass_rate_pred=0.538  pass_rate_true=0.000
+   strict_grounding           n=25  valid_rate=1.000  acc=0.960  f1_fail=0.977  f1_macro=0.917  mcc=0.846  kappa=0.834  pass_rate_pred=0.160  pass_rate_true=0.120
+   kind=fabrication          n=10  valid_rate=1.000  acc=1.000  f1_fail=1.000  f1_macro=0.500  mcc=0.000  kappa=0.000  pass_rate_pred=0.000  pass_rate_true=0.000
+   kind=format_postamble     n=3  valid_rate=1.000  acc=1.000  f1_fail=1.000  f1_macro=0.500  mcc=0.000  kappa=0.000  pass_rate_pred=0.000  pass_rate_true=0.000
+   kind=format_preamble      n=6  valid_rate=1.000  acc=0.833  f1_fail=0.909  f1_macro=0.455  mcc=0.000  kappa=0.000  pass_rate_pred=0.167  pass_rate_true=0.000
+   kind=format_strip_headings n=1  valid_rate=1.000  acc=1.000  f1_fail=1.000  f1_macro=0.500  mcc=0.000  kappa=0.000  pass_rate_pred=0.000  pass_rate_true=0.000
+   kind=gen                  n=32  valid_rate=1.000  acc=0.781  f1_fail=0.863  f1_macro=0.662  mcc=0.477  kappa=0.371  pass_rate_pred=0.312  pass_rate_true=0.094
+   kind=omission             n=5  valid_rate=1.000  acc=0.600  f1_fail=0.750  f1_macro=0.375  mcc=0.000  kappa=0.000  pass_rate_pred=0.400  pass_rate_true=0.000
+== hard: n=97  valid_rate=1.000  acc=0.680  f1_fail=0.735  f1_macro=0.666  mcc=0.340  kappa=0.336  pass_rate_pred=0.433  pass_rate_true=0.361
+   formatting_adherence       n=33  valid_rate=1.000  acc=0.636  f1_fail=0.727  f1_macro=0.591  mcc=0.187  kappa=0.185  pass_rate_pred=0.364  pass_rate_true=0.303
+   information_completeness   n=37  valid_rate=1.000  acc=0.595  f1_fail=0.634  f1_macro=0.590  mcc=0.188  kappa=0.185  pass_rate_pred=0.486  pass_rate_true=0.405
+   strict_grounding           n=27  valid_rate=1.000  acc=0.852  f1_fail=0.875  f1_macro=0.847  mcc=0.703  kappa=0.695  pass_rate_pred=0.444  pass_rate_true=0.370
+   kind=gen                  n=97  valid_rate=1.000  acc=0.680  f1_fail=0.735  f1_macro=0.666  mcc=0.340  kappa=0.336  pass_rate_pred=0.433  pass_rate_true=0.361
+saved to results/smoke_ft

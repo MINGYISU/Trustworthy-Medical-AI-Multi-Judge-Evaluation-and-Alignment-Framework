@@ -1,0 +1,17 @@
+{
+  "train_data": "data/judge_pilot/train.jsonl",
+  "val_data": "data/judge_pilot/test.jsonl",
+  "output_dir": "/tmp/smoke-judge",
+  "model_id": "Qwen/Qwen3-4B-Instruct-2507",
+  "max_length": 4096,
+  "epochs": 1.0,
+  "lr": 0.0001,
+  "batch_size": 1,
+  "grad_accum": 2,
+  "lora_r": 16,
+  "lora_alpha": 32,
+  "no_4bit": false,
+  "seed": 42,
+  "max_train_examples": 8,
+  "check_only": false
+}

@@ -121,4 +121,11 @@ This framework can also extend to a broader range of medical AI evaluation scena
 
 ## License
 
-MIT License. See [LICENSE](LICENSE) for details.
+This repository is licensed under [Creative Commons Attribution 4.0 International (CC BY 4.0)](LICENSE).
+
+Note: the license covers this repository's own code, documentation and results. It does not
+re-license third-party material. `data/judge_pilot/` contains conversation text derived from
+[ACI-Bench](https://github.com/wyim/aci-bench) (no explicit license file found) and
+[MTS-Dialog](https://github.com/abachaa/MTS-Dialog) (CC BY 4.0), plus model-generated notes and
+judgements; those parts remain subject to their original terms. Creative Commons does not recommend
+CC licenses for software; the previous MIT license applied to commits up to `5516c51`.

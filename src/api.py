@@ -46,20 +46,26 @@ def evaluation_prompt(evaluator, input, generated_resp):
 
 
 def init_client(url="https://openrouter.ai/api/v1"):
-    # Using services from openrouter.ai by default, change to your provider's base URL if needed
+    # OpenRouter by default. Set LLM_BASE_URL (and optionally LLM_API_KEY) to use any
+    # OpenAI-compatible server instead, e.g. LLM_BASE_URL=http://localhost:11434/v1 for Ollama.
     from openai import OpenAI
-    return OpenAI(
-        api_key=os.getenv("OPENROUTER_API_KEY"),
-        base_url=url
-    )
+    url = os.getenv("LLM_BASE_URL", url)
+    key = os.getenv("LLM_API_KEY") or os.getenv("OPENROUTER_API_KEY") or ("EMPTY" if "LLM_BASE_URL" in os.environ else None)
+    return OpenAI(api_key=key, base_url=url, timeout=600)
 
 
 def api_call(client, model, prompt):
+    # Local Qwen3 via Ollama: the /v1 endpoint ignores `think`, so use the soft switch and strip any leftovers.
+    no_think = bool(os.getenv("LLM_NO_THINK")) and "qwen3" in model
     completion = client.chat.completions.create(
         model=model,
-        messages=[{"role": "user", "content": prompt}],
+        messages=[{"role": "user", "content": prompt + ("\n/no_think" if no_think else "")}],
     )
-    return completion.choices[0].message.content.strip()
+    out = completion.choices[0].message.content or ""
+    if no_think:
+        import re
+        out = re.sub(r"<think>.*?</think>", "", out, flags=re.S)
+    return out.strip()
 
 
 def safe_call(client, model, prompt, retries=3, wait_time=1):

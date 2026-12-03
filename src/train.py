@@ -118,7 +118,7 @@ def main(argv=None):
         gradient_accumulation_steps=args.grad_accum,
         learning_rate=args.lr,
         lr_scheduler_type="cosine",
-        warmup_ratio=0.05,
+        warmup_steps=0.05,  # float < 1 = ratio of total steps (transformers>=5)
         bf16=True,
         optim="paged_adamw_8bit" if quant else "adamw_torch",
         gradient_checkpointing=True,

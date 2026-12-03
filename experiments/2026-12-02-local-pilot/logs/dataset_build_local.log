@@ -1,0 +1,53 @@
+30 conversations | 2 generators | 3 judges | 3 criteria
+=> up to 60 generation + 540 judge API calls (cached calls are free on rerun)
+generating:   0%|          | 0/60 [00:00<?, ?it/s]
+generating: 100%|██████████| 60/60 [00:00<00:00, 142987.64it/s]
+judging:   0%|          | 0/540 [00:00<?, ?it/s]
+judging:  46%|████▋     | 251/540 [4:00:05<5:06:31, 63.64s/it]
+judging:  61%|██████▏   | 332/540 [4:47:24<2:35:06, 44.74s/it]
+judging:  77%|███████▋  | 414/540 [5:41:58<1:40:46, 47.99s/it]
+judging:  96%|█████████▋| 521/540 [7:29:49<33:19, 105.25s/it]
+judging: 100%|█████████▉| 539/540 [7:38:58<00:48, 48.86s/it]
+judging: 100%|██████████| 540/540 [7:43:09<00:00, 62.07s/it]
+judging: 100%|██████████| 540/540 [7:43:09<00:00, 51.46s/it]
+[1;31m API call failed: Request timed out.[0m
+[93m Retrying in 1 seconds...[00m
+[1;31m API call failed: Request timed out.[0m
+[93m Retrying in 1 seconds...[00m
+[1;31m API call failed: Request timed out.[0m
+[93m Retrying in 1 seconds...[00m
+[1;31m API call failed: Request timed out.[0m
+[93m Retrying in 2 seconds...[00m
+[1;31m API call failed: Request timed out.[0m
+[93m Retrying in 2 seconds...[00m
+[1;31m API call failed: Request timed out.[0m
+[93m Retrying in 1 seconds...[00m
+[1;31m API call failed: Request timed out.[0m
+[93m Retrying in 1 seconds...[00m
+[train] 20 records
+  formatting_adherence       consensus   label=0: 1
+  formatting_adherence       consensus   label=1: 1
+  information_completeness   consensus   label=0: 1
+  information_completeness   consensus   label=1: 3
+  information_completeness   corruption  label=0: 2
+  strict_grounding           consensus   label=0: 3
+  strict_grounding           consensus   label=1: 6
+  strict_grounding           corruption  label=0: 3
+[val] 0 records
+[test] 57 records
+  formatting_adherence       consensus   label=0: 9
+  formatting_adherence       corruption  label=0: 10
+  information_completeness   consensus   label=0: 8
+  information_completeness   corruption  label=0: 5
+  strict_grounding           consensus   label=0: 12
+  strict_grounding           consensus   label=1: 3
+  strict_grounding           corruption  label=0: 10
+[hard] 97 records
+  formatting_adherence       consensus   label=0: 23
+  formatting_adherence       consensus   label=1: 10
+  information_completeness   consensus   label=0: 22
+  information_completeness   consensus   label=1: 15
+  strict_grounding           consensus   label=0: 17
+  strict_grounding           consensus   label=1: 10
+[test_gold] 0 records
+wrote 5 files to data/judge_pilot

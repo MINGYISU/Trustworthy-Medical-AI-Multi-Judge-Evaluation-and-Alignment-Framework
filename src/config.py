@@ -34,3 +34,15 @@ DEFAULT_SYSTEM_PROMPT = (
 )
 
 CACHE_DIR = ".cache/medjudge"
+
+
+# Local mode: LOCAL_LLM=1 swaps in Ollama models (use with LLM_BASE_URL=http://localhost:11434/v1
+# and LLM_NO_THINK=1). The *-16k variants are the same models with num_ctx=16384.
+import os as _os
+if _os.getenv("LOCAL_LLM"):
+    MODELS = {
+        "kimi": "qwen3-8b-16k", "qwen3": "qwen3-4b-16k", "deepseek": "qwen2.5-7b-16k",
+        "gpt": "qwen3-8b-16k", "gemini": "qwen2.5-7b-16k", "claude": "qwen3-4b-16k",
+    }
+    DEFAULT_GENERATORS = {k: MODELS[k] for k in ("kimi", "qwen3", "deepseek")}
+    DEFAULT_JUDGES = {k: MODELS[k] for k in ("gpt", "gemini", "claude")}
